@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Noto_Sans_Thai } from "next/font/google";
 import { LenisProvider } from "@/components/LenisProvider";
 import "./globals.css";
@@ -20,7 +21,9 @@ export default function RootLayout({
   return (
     <html lang="th" suppressHydrationWarning className={notoSansThai.variable}>
       <body className={notoSansThai.className} suppressHydrationWarning>
-        <LenisProvider>{children}</LenisProvider>
+        <Suspense fallback={null}>
+          <LenisProvider>{children}</LenisProvider>
+        </Suspense>
       </body>
     </html>
   );

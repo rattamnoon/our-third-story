@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Gift, Sparkles } from "lucide-react";
+import { Sparkles, Lock, Unlock } from "lucide-react";
 
-const COUNTDOWN_START = 3;
-const COUNTDOWN_STEP_MS = 900;
 const IMAGE_STAGES = [
   { scale: "scale-[0.22]", opacity: "opacity-0" },
   { scale: "scale-[0.38]", opacity: "opacity-55" },
   { scale: "scale-[0.62]", opacity: "opacity-85" },
   { scale: "scale-100", opacity: "opacity-100" },
 ];
+const GIFT_PASSWORD = "baby";
 
 export function SceneGiftReveal({
   title,
@@ -22,47 +21,25 @@ export function SceneGiftReveal({
   text: string;
   image?: string;
 }) {
-  const [countdown, setCountdown] = useState(COUNTDOWN_START);
+  const [password, setPassword] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [imageStage, setImageStage] = useState(0);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
-    const countdownTimers = Array.from(
-      { length: COUNTDOWN_START },
-      (_, index) =>
-        window.setTimeout(
-          () => {
-            const nextValue = COUNTDOWN_START - index - 1;
-            setCountdown(nextValue);
+  const handleUnlock = () => {
+    if (password.trim().toLowerCase() !== GIFT_PASSWORD) {
+      setError(true);
+      return;
+    }
 
-            if (nextValue === 0) {
-              setRevealed(true);
-            }
-          },
-          COUNTDOWN_STEP_MS * (index + 1),
-        ),
-    );
+    setError(false);
+    setRevealed(true);
+    setImageStage(0);
 
-    const imageTimers = [
-      window.setTimeout(
-        () => setImageStage(1),
-        COUNTDOWN_STEP_MS * COUNTDOWN_START + 180,
-      ),
-      window.setTimeout(
-        () => setImageStage(2),
-        COUNTDOWN_STEP_MS * COUNTDOWN_START + 520,
-      ),
-      window.setTimeout(
-        () => setImageStage(3),
-        COUNTDOWN_STEP_MS * COUNTDOWN_START + 920,
-      ),
-    ];
-
-    return () =>
-      [...countdownTimers, ...imageTimers].forEach((timer) =>
-        window.clearTimeout(timer),
-      );
-  }, []);
+    window.setTimeout(() => setImageStage(1), 180);
+    window.setTimeout(() => setImageStage(2), 520);
+    window.setTimeout(() => setImageStage(3), 920);
+  };
 
   const pulseRing = useMemo(
     () =>
@@ -106,39 +83,66 @@ export function SceneGiftReveal({
           </div>
 
           <motion.div
-            key={countdown}
-            initial={{ opacity: 0, scale: 0.72, y: 8 }}
-            animate={{ opacity: revealed ? 0 : 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.72, y: -8 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className={`mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full border border-white/20 bg-white/10 text-3xl font-semibold text-white shadow-[0_0_30px_rgba(244,114,182,0.3)] ${
-              revealed ? "pointer-events-none opacity-0" : ""
-            }`}
-          >
-            {countdown === 0 ? (
-              <Gift className="h-9 w-9 text-pink-100" />
-            ) : (
-              countdown
-            )}
-          </motion.div>
-
-          <motion.h2
             initial={{ opacity: 0, y: 16 }}
-            animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0.25, y: 8 }}
+            animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0.55, y: 8 }}
             transition={{ duration: 0.6, ease: "easeOut" }}
             className="text-4xl font-semibold tracking-tight text-white sm:text-6xl"
           >
             {title}
-          </motion.h2>
+          </motion.div>
 
           <motion.p
             initial={{ opacity: 0 }}
-            animate={revealed ? { opacity: 1 } : { opacity: 0.4 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
+            animate={revealed ? { opacity: 1 } : { opacity: 0.5 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
             className="mx-auto mt-4 max-w-2xl text-base text-pink-50/78 sm:text-lg"
           >
             {text}
           </motion.p>
+
+          {!revealed ? (
+            <div className="mx-auto mt-7 max-w-md rounded-[1.5rem] border border-pink-200/20 bg-white/5 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.18)] backdrop-blur-xl">
+              <div className="mb-4 flex items-center justify-center gap-2 text-pink-100/80">
+                <Lock className="h-4 w-4" />
+                <span className="text-xs uppercase tracking-[0.35em]">
+                  Enter password to open
+                </span>
+              </div>
+
+              <div className="flex gap-3">
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      handleUnlock();
+                    }
+                  }}
+                  placeholder="Password"
+                  className="h-12 flex-1 rounded-2xl border border-white/15 bg-white/10 px-4 text-white outline-none transition placeholder:text-pink-50/45 focus:border-pink-200/50 focus:bg-white/15"
+                />
+                <button
+                  type="button"
+                  onClick={handleUnlock}
+                  className="inline-flex h-12 items-center gap-2 rounded-2xl bg-pink-500 px-5 font-medium text-white transition hover:bg-pink-400"
+                >
+                  <Unlock className="h-4 w-4" />
+                  Open
+                </button>
+              </div>
+
+              <motion.div
+                animate={{ opacity: error ? 1 : 0 }}
+                className="mt-3 text-sm text-rose-200"
+              >
+                Password ไม่ถูกต้อง
+              </motion.div>
+            </div>
+          ) : null}
 
           <motion.div
             initial={{ opacity: 0, scale: 0.25, y: 24 }}
@@ -164,7 +168,7 @@ export function SceneGiftReveal({
             transition={{ duration: 0.5 }}
             className="mt-5 text-xs uppercase tracking-[0.35em] text-pink-50/55"
           >
-            {revealed ? "ของขวัญถูกเปิดแล้ว" : "กำลังเปิดของขวัญ..."}
+            {revealed ? "ของขวัญถูกเปิดแล้ว" : "ล็อกของขวัญไว้ก่อน"}
           </motion.div>
         </div>
       </motion.div>

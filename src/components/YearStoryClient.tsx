@@ -11,8 +11,9 @@ import {
   SceneMemory,
   SceneQuestion,
 } from "@/components/scenes";
-import { storySteps } from "@/data/story";
+import { getYearStoryConfig, isSupportedStoryYear } from "@/data/story";
 import { YearStoryHeader } from "@/components/YearStoryHeader";
+import { YearStoryStepSidebar } from "@/components/YearStoryStepSidebar";
 import { useSceneStore } from "@/store/scene-store";
 
 const answeredQuestionSchema = z.object({
@@ -27,7 +28,12 @@ export function YearStoryClient({ year }: { year: string }) {
   const sectionRefs = useRef<Array<HTMLElement | null>>([]);
   const scrollTimer = useRef<number | null>(null);
 
-  const currentStep = storySteps[activeStep];
+  const story = useMemo(
+    () => getYearStoryConfig(isSupportedStoryYear(year) ? year : "2026"),
+    [year],
+  );
+  const { steps } = story;
+  const currentStep = steps[activeStep];
 
   const canAdvance = useMemo(() => {
     if (currentStep.type !== "question") return true;
@@ -73,7 +79,7 @@ export function YearStoryClient({ year }: { year: string }) {
   const goNext = () => {
     if (!canAdvance) return;
 
-    const nextStep = Math.min(activeStep + 1, storySteps.length - 1);
+    const nextStep = Math.min(activeStep + 1, steps.length - 1);
     scrollToStep(nextStep);
 
     if (scrollTimer.current) {
@@ -81,9 +87,11 @@ export function YearStoryClient({ year }: { year: string }) {
     }
 
     scrollTimer.current = window.setTimeout(() => {
-      setActiveStep(nextStep);
+      setActiveStep(nextStep, steps.length - 1);
     }, 520);
   };
+
+  const isDebugMode = process.env.NODE_ENV !== "production";
 
   return (
     <LenisProvider>
@@ -93,7 +101,15 @@ export function YearStoryClient({ year }: { year: string }) {
         <YearStoryHeader year={year} />
 
         <div className="relative z-10">
-          {storySteps.map((step, index) => {
+          {isDebugMode ? (
+            <YearStoryStepSidebar
+              steps={steps}
+              activeStep={activeStep}
+              onStepSelect={scrollToStep}
+            />
+          ) : null}
+
+          {steps.map((step, index) => {
             const isActive = index === activeStep;
             const isPast = index < activeStep;
 
@@ -159,6 +175,7 @@ export function YearStoryClient({ year }: { year: string }) {
 
                   {step.type === "gift" ? (
                     <SceneGiftReveal
+                      key={`${year}-${index}-${step.type}`}
                       title={step.title}
                       text={step.text}
                       image={step.image}

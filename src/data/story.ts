@@ -6,7 +6,12 @@ export type StoryStep =
   | { type: "fake_end"; text: string }
   | { type: "gift"; title: string; text: string; image?: string };
 
-export const storySteps: StoryStep[] = [
+export type YearStoryConfig = {
+  year: string;
+  steps: StoryStep[];
+};
+
+const baseStoryTemplate: StoryStep[] = [
   {
     type: "intro",
     text: "เราตั้งใจทำสิ่งนี้ให้เธอ",
@@ -43,7 +48,7 @@ export const storySteps: StoryStep[] = [
   },
   {
     type: "memory",
-    title: "3 ปีที่ผ่านมา...",
+    title: "{YEAR_LABEL} ที่ผ่านมา...",
     lines: [
       "เราหัวเราะด้วยกัน",
       "เราเหนื่อยด้วยกัน",
@@ -66,7 +71,54 @@ export const storySteps: StoryStep[] = [
     type: "gift",
     title: "มองไปข้างหลังเธอ",
     text: "Digital + Reality merge moment.",
-    image:
-      "/gifts/2026.png",
+    image: "/gifts/{YEAR}.png",
   },
 ];
+
+const yearLabelConfig: Record<string, string> = {
+  "2026": "3 ปี",
+};
+
+export const supportedStoryYears = Object.keys(yearLabelConfig);
+
+const resolvePlaceholders = (
+  step: StoryStep,
+  year: string,
+  yearLabel: string,
+): StoryStep => {
+  if (step.type === "memory") {
+    return {
+      ...step,
+      title: step.title
+        .replaceAll("{YEAR_LABEL}", yearLabel)
+        .replaceAll("{YEAR}", year),
+    };
+  }
+
+  if (step.type === "gift") {
+    return {
+      ...step,
+      image: step.image?.replaceAll("{YEAR}", year),
+    };
+  }
+
+  return step;
+};
+
+export const getYearStoryConfig = (year: string): YearStoryConfig => {
+  const fallbackYear = "2026";
+  const targetYear = yearLabelConfig[year] ? year : fallbackYear;
+  const yearLabel = yearLabelConfig[targetYear];
+
+  return {
+    year: targetYear,
+    steps: baseStoryTemplate.map((step) =>
+      resolvePlaceholders(step, targetYear, yearLabel),
+    ),
+  };
+};
+
+export const isSupportedStoryYear = (year: string) =>
+  supportedStoryYears.includes(year);
+
+export const defaultYearStoryConfig = getYearStoryConfig("2026");
