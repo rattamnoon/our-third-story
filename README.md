@@ -116,5 +116,3 @@ Choose the license that fits your project best.
 ## Notes
 
 This project is designed to deliver a smooth, cinematic anniversary experience with elegant motion and a mobile-friendly layout.
-
-test deploy
